@@ -36,6 +36,7 @@ export function SidebarProvider({ children }: { children: React.ReactNode }) {
     setOpen(!isMobile)
   }, [isMobile])
 
+  // Prevents hydration errors
   if (!isMounted) {
     return null;
   }
