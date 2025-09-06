@@ -1,7 +1,7 @@
 'use server';
 
 import {Button} from '@/components/ui/core-button';
-import {Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle} from '@/components/ui/card';
+import {Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle} from '@/components/ui/core-card';
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
 import {CalendarCheck, ShieldCheck} from 'lucide-react';
