@@ -1,10 +1,10 @@
 'use server';
 
-import {Button} from '@/components/ui/button';
+import {Button} from '@/components/ui/core-button';
 import {Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle} from '@/components/ui/card';
 import {Input} from '@/components/ui/input';
 import {Label} from '@/components/ui/label';
-import {CalendarCheck} from 'lucide-react';
+import {CalendarCheck, ShieldCheck} from 'lucide-react';
 import {redirect} from 'next/navigation';
 
 export default async function LoginPage() {
@@ -14,14 +14,15 @@ export default async function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-background to-accent p-4">
-      <Card className="w-full max-w-sm shadow-2xl">
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      <div className="absolute inset-0 -z-10 h-full w-full bg-[linear-gradient(to_right,#8080800a_1px,transparent_1px),linear-gradient(to_bottom,#8080800a_1px,transparent_1px)] bg-[size:14px_24px]"></div>
+      <Card className="w-full max-w-sm shadow-xl backdrop-blur-sm bg-card/90">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 border border-primary/20">
             <CalendarCheck className="h-8 w-8 text-primary" />
           </div>
-          <CardTitle className="font-headline text-2xl">TimeTableGenius</CardTitle>
-          <CardDescription>Login to access your timetable dashboard.</CardDescription>
+          <CardTitle className="font-headline text-3xl">TimeTableGenius</CardTitle>
+          <CardDescription>Enter your credentials to access your dashboard.</CardDescription>
         </CardHeader>
         <CardContent>
           <form action={login} className="space-y-4">
@@ -33,13 +34,13 @@ export default async function LoginPage() {
               <Label htmlFor="password">Password</Label>
               <Input id="password" type="password" defaultValue="password" required />
             </div>
-            <Button type="submit" className="w-full">
+            <Button type="submit" className="w-full font-semibold">
               Login
             </Button>
           </form>
         </CardContent>
         <CardFooter className="flex justify-center text-xs">
-          <p className="text-muted-foreground">© 2024 TimeTableGenius</p>
+          <p className="text-muted-foreground flex items-center gap-1"><ShieldCheck className="w-3 h-3 text-green-500" /> Secure Sign-in</p>
         </CardFooter>
       </Card>
     </div>
