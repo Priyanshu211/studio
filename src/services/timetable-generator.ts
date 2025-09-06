@@ -12,6 +12,7 @@ interface Class {
 interface TimeSlot {
   day: number; // 0=Mon, 1=Tue, ...
   time: number; // 0=9-10, 1=10-11, ...
+  room: number;
 }
 
 export interface TimetableEntry {
@@ -21,38 +22,43 @@ export interface TimetableEntry {
 }
 
 export interface Timetable {
-  [key: string]: TimetableEntry | any; // key is `${dayIndex}-${timeIndex}`
+  [key: string]: TimetableEntry | any; // key is `${dayIndex}-${timeIndex}` for a specific batch/view
   errors: { [classId: string]: string };
 }
 
-function parseFaculties(facultiesStr: string): { [subject: string]: string } {
-  const assignments: { [subject: string]: string } = {};
+// --- Data Parsing Functions ---
+
+function parseFaculties(facultiesStr: string): Map<string, string> {
+  const facultyMap = new Map<string, string>();
   facultiesStr.split(',').forEach(part => {
     const match = part.trim().match(/(.+)\s\((.+)\)/);
     if (match) {
       const faculty = match[1].trim();
       const subject = match[2].trim();
-      assignments[subject] = faculty;
+      facultyMap.set(subject, faculty);
     }
   });
-  return assignments;
+  return facultyMap;
 }
 
-function parseClassesPerWeek(classesStr: string): { [subject: string]: number } {
-  const counts: { [subject: string]: number } = {};
+function parseClassesPerWeek(classesStr: string): Map<string, number> {
+  const classesMap = new Map<string, number>();
   classesStr.split(',').forEach(part => {
     const [subject, count] = part.split(':');
     if (subject && count) {
-      counts[subject.trim()] = parseInt(count.trim(), 10);
+      classesMap.set(subject.trim(), parseInt(count.trim(), 10));
     }
   });
-  return counts;
+  return classesMap;
 }
 
+// --- Core Algorithm ---
+
 export function generateTimetable(input: TimetableFormSchema): Timetable {
+  // --- 1. Initialization and Data Preparation ---
   const {
-    classrooms,
-    batches,
+    classrooms: numClassrooms,
+    batches: numBatches,
     subjects: subjectsStr,
     maxClassesPerDay,
     classesPerSubjectPerWeek: classesPerWeekStr,
@@ -61,20 +67,24 @@ export function generateTimetable(input: TimetableFormSchema): Timetable {
   } = input;
 
   const subjects = subjectsStr.split(',').map(s => s.trim());
-  const faculties = parseFaculties(facultiesStr);
-  const classesPerWeek = parseClassesPerWeek(classesPerWeekStr);
+  const facultyMap = parseFaculties(facultiesStr);
+  const classesPerWeekMap = parseClassesPerWeek(classesPerWeekStr);
+  const constraints = (constraintsStr || '').toLowerCase();
 
-  // 1. Create all class instances to be scheduled
+  const numDays = 5;
+  const numSlotsPerDay = 8; // 9am to 5pm
+
+  // --- 2. Create Classes to Schedule ---
   const classesToSchedule: Class[] = [];
-  for (let batch = 1; batch <= batches; batch++) {
+  for (let batch = 1; batch <= numBatches; batch++) {
     for (const subject of subjects) {
-      const count = classesPerWeek[subject] || 0;
+      const count = classesPerWeekMap.get(subject) || 0;
       for (let i = 0; i < count; i++) {
-        const isLab = (constraintsStr || '').toLowerCase().includes(subject.toLowerCase() + ' lab');
+        const isLab = constraints.includes(subject.toLowerCase() + ' lab');
         classesToSchedule.push({
           id: `${subject}-B${batch}-${i}`,
           subject,
-          faculty: faculties[subject] || 'N/A',
+          faculty: facultyMap.get(subject) || 'N/A',
           batch,
           duration: isLab ? 2 : 1,
         });
@@ -82,55 +92,44 @@ export function generateTimetable(input: TimetableFormSchema): Timetable {
     }
   }
 
-  // Sort classes: labs first, then by batch
+  // Heuristic: Schedule more constrained classes first (labs, then more frequent classes)
   classesToSchedule.sort((a, b) => {
     if (a.duration !== b.duration) return b.duration - a.duration;
+    const countA = classesPerWeekMap.get(a.subject) || 0;
+    const countB = classesPerWeekMap.get(b.subject) || 0;
+    if (countA !== countB) return countB - countA;
     return a.batch - b.batch;
   });
 
-  const timetable: Timetable = { errors: {} };
-  const numDays = 5;
-  const numTimeSlotsPerDay = 8; // e.g., 9am to 5pm
+  // --- 3. Setup Scheduling State ---
+  const finalTimetable: Timetable = { errors: {} };
+  const schedule: Map<string, Class> = new Map(); // key: `${day}-${time}-${room}`, val: Class
+  const facultySchedule: Map<string, string> = new Map(); // key: `${day}-${time}-${faculty}`, val: classId
+  const batchSchedule: Map<string, string> = new Map(); // key: `${day}-${time}-${batch}`, val: classId
+  const batchDailyCount: Map<string, number> = new Map(); // key: `${day}-${batch}`, val: count
 
-  // This represents the state of the timetable grid
-  const scheduleGrid: (Class[] | undefined)[][][] = Array(numDays)
-    .fill(null)
-    .map(() =>
-      Array(numTimeSlotsPerDay)
-        .fill(null)
-        .map(() => Array(classrooms).fill(undefined))
-    );
 
-  // Heuristic: try to place classes
+  // --- 4. Placement Loop ---
   for (const currentClass of classesToSchedule) {
     let placed = false;
-    // Iterate through all possible time slots to find a valid spot
     for (let day = 0; day < numDays; day++) {
-      for (let time = 0; time <= numTimeSlotsPerDay - currentClass.duration; time++) {
-        // Constraint: No classes on Friday afternoon
-        if (day === 4 && time >= 4 && (constraintsStr || '').toLowerCase().includes('no classes on friday afternoon')) {
-            continue;
+      for (let time = 0; time <= numSlotsPerDay - currentClass.duration; time++) {
+        // Apply hard constraints
+        if (day === 4 && time >= 4 && constraints.includes('no classes on friday afternoon')) {
+          continue; // Skip Friday afternoon
         }
 
-        for (let room = 0; room < classrooms; room++) {
-          if (isValidPlacement(scheduleGrid, currentClass, day, time, room, maxClassesPerDay)) {
-            // Place the class
+        for (let room = 0; room < numClassrooms; room++) {
+          if (isValidPlacement(currentClass, day, time, room, {schedule, facultySchedule, batchSchedule, batchDailyCount, maxClassesPerDay})) {
+            // --- Place the class and update state ---
             for (let i = 0; i < currentClass.duration; i++) {
-              if(!scheduleGrid[day][time + i][room]) {
-                scheduleGrid[day][time + i][room] = [];
-              }
-              scheduleGrid[day][time + i][room]!.push(currentClass);
+              const slotTime = time + i;
+              schedule.set(`${day}-${slotTime}-${room}`, currentClass);
+              facultySchedule.set(`${day}-${slotTime}-${currentClass.faculty}`, currentClass.id);
+              batchSchedule.set(`${day}-${slotTime}-${currentClass.batch}`, currentClass.id);
             }
-            
-            const entry: TimetableEntry = {
-              subject: currentClass.subject,
-              faculty: currentClass.faculty,
-              batch: currentClass.batch,
-            };
-
-            // For simplicity, we'll just add the first part of a long class to the timetable view
-            const key = `${day}-${time}`;
-            timetable[key] = entry;
+             const dailyCountKey = `${day}-${currentClass.batch}`;
+             batchDailyCount.set(dailyCountKey, (batchDailyCount.get(dailyCountKey) || 0) + 1);
 
             placed = true;
             break; // room loop
@@ -142,58 +141,77 @@ export function generateTimetable(input: TimetableFormSchema): Timetable {
     }
 
     if (!placed) {
-      timetable.errors[currentClass.id] = `Could not schedule: ${currentClass.subject} for Batch ${currentClass.batch}.`;
+      finalTimetable.errors[currentClass.id] = `Could not schedule: ${currentClass.subject} for Batch ${currentClass.batch}. No available slot found.`;
     }
   }
 
-  return timetable;
+  // --- 5. Format Output ---
+  // This part is tricky because one slot can have multiple classes in different rooms.
+  // For this simplified view, we will just show one class per slot+batch.
+  // A more complex UI would be needed to show all rooms.
+  for(let batch = 1; batch <= numBatches; batch++) {
+      for (let day = 0; day < numDays; day++) {
+        for (let time = 0; time < numSlotsPerDay; time++) {
+           const classId = batchSchedule.get(`${day}-${time}-${batch}`);
+           if (classId) {
+             // This is not perfect, as it won't show the room, and will overwrite if multiple batches have classes.
+             // We will create a flat structure for the simple table view. Let's assume one batch for now.
+             for(let room = 0; room < numClassrooms; room++){
+                const c = schedule.get(`${day}-${time}-${room}`);
+                if(c && c.batch === 1) { // Hardcoding to show batch 1's timetable in the view
+                    finalTimetable[`${day}-${time}`] = { subject: c.subject, faculty: c.faculty, batch: c.batch };
+                }
+             }
+           }
+        }
+      }
+  }
+
+
+  return finalTimetable;
+}
+
+interface ScheduleState {
+    schedule: Map<string, Class>;
+    facultySchedule: Map<string, string>;
+    batchSchedule: Map<string, string>;
+    batchDailyCount: Map<string, number>;
+    maxClassesPerDay: number;
 }
 
 function isValidPlacement(
-  grid: (Class[] | undefined)[][][],
   cls: Class,
   day: number,
   time: number,
   room: number,
-  maxClassesPerDay: number
+  state: ScheduleState
 ): boolean {
-  // Check for time slot availability and duration
-  for (let i = 0; i < cls.duration; i++) {
-    if (time + i >= grid[day].length || (grid[day][time + i][room] && grid[day][time + i][room]!.length > 0)) {
-      return false; // Slot or part of it is already occupied in this room
-    }
-  }
+  const { schedule, facultySchedule, batchSchedule, batchDailyCount, maxClassesPerDay } = state;
 
-  // Check for conflicts in all rooms at the proposed time(s)
-  for (let i = 0; i < cls.duration; i++) {
-    for(let r = 0; r < grid[day][time+i].length; r++) {
-        const scheduledClasses = grid[day][time + i][r];
-        if (scheduledClasses) {
-            for(const scheduled of scheduledClasses) {
-                 // Conflict: Same batch has another class at the same time
-                if (scheduled.batch === cls.batch) return false;
-                // Conflict: Same faculty has another class at the same time
-                if (scheduled.faculty === cls.faculty) return false;
-            }
-        }
-    }
-  }
-
-  // Check max classes per day for the batch
-  let dailyClassCount = 0;
-  for (let t = 0; t < grid[day].length; t++) {
-    for (let r = 0; r < grid[day][t].length; r++) {
-        const scheduledClasses = grid[day][t][r];
-        if(scheduledClasses) {
-            if (scheduledClasses.some(c => c.batch === cls.batch)) {
-                dailyClassCount++;
-            }
-        }
-    }
-  }
-  // If we place this class, will it exceed the max?
-  if (dailyClassCount + 1 > maxClassesPerDay) {
+  // 1. Check daily class limit for the batch
+  const dailyCount = batchDailyCount.get(`${day}-${cls.batch}`) || 0;
+  if (dailyCount >= maxClassesPerDay) {
     return false;
+  }
+
+  // 2. Check all slots required by the class duration
+  for (let i = 0; i < cls.duration; i++) {
+    const slotTime = time + i;
+
+    // Check if room is occupied
+    if (schedule.has(`${day}-${slotTime}-${room}`)) {
+      return false;
+    }
+
+    // Check if faculty is busy elsewhere
+    if (facultySchedule.has(`${day}-${slotTime}-${cls.faculty}`)) {
+      return false;
+    }
+
+    // Check if batch is busy elsewhere
+    if (batchSchedule.has(`${day}-${slotTime}-${cls.batch}`)) {
+      return false;
+    }
   }
 
   return true;
