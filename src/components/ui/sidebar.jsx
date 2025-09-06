@@ -31,7 +31,7 @@ export function SidebarProvider({ children }) {
     setOpen(!isMobile)
   }, [isMobile])
 
-  // Prevents hydration errors
+  // Prevents hydration errors by not rendering children until mounted on the client
   if (!isMounted) {
     return null;
   }
