@@ -1,3 +1,5 @@
+"use client"
+
 import * as React from "react"
 
 const MOBILE_BREAKPOINT = 768
@@ -9,12 +11,15 @@ export function useIsMobile() {
     const checkIsMobile = () => {
       setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
     }
-    checkIsMobile() // Check on mount
-    
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
-    mql.addEventListener("change", checkIsMobile)
-    
-    return () => mql.removeEventListener("change", checkIsMobile)
+
+    // Initial check after component mounts
+    checkIsMobile()
+
+    // Listen for changes
+    window.addEventListener("resize", checkIsMobile)
+
+    // Cleanup
+    return () => window.removeEventListener("resize", checkIsMobile)
   }, [])
 
   return isMobile
