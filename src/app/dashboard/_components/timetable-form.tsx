@@ -7,20 +7,20 @@ import {Form, FormControl, FormField, FormItem, FormLabel, FormMessage} from '@/
 import {Input} from '@/components/ui/input';
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card';
 import {Textarea} from '@/components/ui/textarea';
-import type {SuggestTimetableRearrangementsOutput} from '@/ai/flows/suggest-timetable-rearrangements';
-import {getSuggestions} from '../actions';
+import {generateTimetableAction} from '../actions';
 import {timetableFormSchema, type TimetableFormSchema} from '@/lib/types';
 import {Loader2} from 'lucide-react';
 import {useToast} from '@/hooks/use-toast';
+import type { Timetable } from '@/services/timetable-generator';
 
 interface TimetableFormProps {
-  setSuggestions: (suggestions: SuggestTimetableRearrangementsOutput | null) => void;
+  setTimetable: (timetable: Timetable | null) => void;
   setIsLoading: (isLoading: boolean) => void;
   setError: (error: string | null) => void;
   isLoading: boolean;
 }
 
-export default function TimetableForm({setSuggestions, setIsLoading, setError, isLoading}: TimetableFormProps) {
+export default function TimetableForm({setTimetable, setIsLoading, setError, isLoading}: TimetableFormProps) {
   const {toast} = useToast();
   const form = useForm<TimetableFormSchema>({
     resolver: zodResolver(timetableFormSchema),
@@ -39,19 +39,19 @@ export default function TimetableForm({setSuggestions, setIsLoading, setError, i
   async function onSubmit(values: TimetableFormSchema) {
     setIsLoading(true);
     setError(null);
-    setSuggestions(null);
+    setTimetable(null);
 
-    const result = await getSuggestions(values);
+    const result = await generateTimetableAction(values);
 
     if (result.success && result.data) {
-      setSuggestions(result.data);
-      toast({title: 'Suggestions Generated', description: 'AI has provided new timetable suggestions.'});
+      setTimetable(result.data);
+      toast({title: 'Timetable Generated', description: 'A new timetable has been generated.'});
     } else {
       setError(result.error || 'An unknown error occurred.');
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: result.error || 'Failed to generate suggestions.',
+        description: result.error || 'Failed to generate timetable.',
       });
     }
     setIsLoading(false);
@@ -61,7 +61,7 @@ export default function TimetableForm({setSuggestions, setIsLoading, setError, i
     <Card>
       <CardHeader>
         <CardTitle className="font-headline">Timetable Parameters</CardTitle>
-        <CardDescription>Enter the details below to get AI-powered suggestions for your timetable.</CardDescription>
+        <CardDescription>Enter the details below to generate a timetable.</CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>
@@ -74,7 +74,7 @@ export default function TimetableForm({setSuggestions, setIsLoading, setError, i
                   <FormItem>
                     <FormLabel>Classrooms Available</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="e.g., 5" {...field} />
+                      <Input type="number" placeholder="e.g., 5" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10))}/>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -87,7 +87,7 @@ export default function TimetableForm({setSuggestions, setIsLoading, setError, i
                   <FormItem>
                     <FormLabel>Number of Batches</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="e.g., 2" {...field} />
+                      <Input type="number" placeholder="e.g., 2" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10))}/>
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -116,7 +116,7 @@ export default function TimetableForm({setSuggestions, setIsLoading, setError, i
                 <FormItem>
                   <FormLabel>Max Classes Per Day</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="e.g., 4" {...field} />
+                    <Input type="number" placeholder="e.g., 4" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10))}/>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -167,7 +167,7 @@ export default function TimetableForm({setSuggestions, setIsLoading, setError, i
 
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              {isLoading ? 'Generating...' : 'Get AI Suggestions'}
+              {isLoading ? 'Generating...' : 'Generate Timetable'}
             </Button>
           </form>
         </Form>

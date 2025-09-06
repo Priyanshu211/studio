@@ -1,14 +1,15 @@
 'use server';
 
-import {suggestTimetableRearrangements, type SuggestTimetableRearrangementsInput} from '@/ai/flows/suggest-timetable-rearrangements';
+import type { TimetableFormSchema } from '@/lib/types';
+import { generateTimetable, type Timetable } from '@/services/timetable-generator';
 
-export async function getSuggestions(input: SuggestTimetableRearrangementsInput) {
+export async function generateTimetableAction(input: TimetableFormSchema): Promise<{ success: boolean; data?: Timetable; error?: string }> {
   try {
-    const result = await suggestTimetableRearrangements(input);
-    return {success: true, data: result};
+    const timetable = generateTimetable(input);
+    return { success: true, data: timetable };
   } catch (error) {
-    console.error('Error generating suggestions:', error);
-    // It's better to return a generic error message to the client
-    return {success: false, error: 'An unexpected error occurred while generating suggestions. Please try again later.'};
+    console.error('Error generating timetable:', error);
+    const errorMessage = error instanceof Error ? error.message : 'An unexpected error occurred.';
+    return { success: false, error: errorMessage };
   }
 }

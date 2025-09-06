@@ -1,14 +1,14 @@
 'use client';
 
 import {useState} from 'react';
-import type {SuggestTimetableRearrangementsOutput} from '@/ai/flows/suggest-timetable-rearrangements';
 import {SidebarInset} from '@/components/ui/sidebar';
 import AppHeader from '@/components/layout/app-header';
 import TimetableForm from './timetable-form';
 import TimetableView from './timetable-view';
+import type { Timetable } from '@/services/timetable-generator';
 
 export default function DashboardClient() {
-  const [suggestions, setSuggestions] = useState<SuggestTimetableRearrangementsOutput | null>(null);
+  const [timetable, setTimetable] = useState<Timetable | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,14 +20,14 @@ export default function DashboardClient() {
           <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
             <div className="xl:col-span-1">
               <TimetableForm
-                setSuggestions={setSuggestions}
+                setTimetable={setTimetable}
                 setIsLoading={setIsLoading}
                 setError={setError}
                 isLoading={isLoading}
               />
             </div>
             <div className="xl:col-span-2">
-              <TimetableView suggestions={suggestions} isLoading={isLoading} error={error} />
+              <TimetableView timetable={timetable} isLoading={isLoading} error={error} />
             </div>
           </div>
         </div>
