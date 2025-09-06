@@ -6,10 +6,10 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {Button} from '@/components/ui/core-button';
-import {Avatar, AvatarFallback, AvatarImage} from '@/components/ui/avatar';
-import {SidebarTrigger} from '@/components/ui/sidebar';
+} from '../ui/dropdown-menu';
+import {Button} from '../ui/core-button';
+import {Avatar, AvatarFallback, AvatarImage} from '../ui/avatar';
+import {SidebarTrigger} from '../ui/sidebar';
 import {LogOut, User} from 'lucide-react';
 import Link from 'next/link';
 

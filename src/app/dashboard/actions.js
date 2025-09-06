@@ -1,6 +1,6 @@
 'use server';
 
-import { generateTimetable } from '@/services/timetable-generator';
+import { generateTimetable } from '../../services/timetable-generator';
 
 export async function generateTimetableAction(input) {
   try {

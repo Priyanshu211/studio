@@ -2,15 +2,15 @@
 
 import {zodResolver} from '@hookform/resolvers/zod';
 import {useForm} from 'react-hook-form';
-import {Button} from '@/components/ui/core-button';
-import {Form, FormControl, FormField, FormItem, FormLabel, FormMessage} from '@/components/ui/form';
-import {Input} from '@/components/ui/input';
-import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card';
-import {Textarea} from '@/components/ui/textarea';
+import {Button} from '../../../components/ui/core-button';
+import {Form, FormControl, FormField, FormItem, FormLabel, FormMessage} from '../../../components/ui/form';
+import {Input} from '../../../components/ui/input';
+import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '../../../components/ui/core-card';
+import {Textarea} from '../../../components/ui/textarea';
 import {generateTimetableAction} from '../actions';
-import {timetableFormSchema} from '@/lib/types';
+import {timetableFormSchema} from '../../../lib/types';
 import {Loader2} from 'lucide-react';
-import {useToast} from '@/hooks/use-toast';
+import {useToast} from '../../../hooks/use-toast';
 
 export default function TimetableForm({setTimetable, setIsLoading, setError, isLoading}) {
   const {toast} = useToast();

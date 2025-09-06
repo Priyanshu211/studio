@@ -1,10 +1,10 @@
 'use client';
 
-import {Alert, AlertDescription, AlertTitle} from '@/components/ui/alert';
-import {Button} from '@/components/ui/core-button';
-import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@/components/ui/card';
-import {Skeleton} from '@/components/ui/skeleton';
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table';
+import {Alert, AlertDescription, AlertTitle} from '../../../components/ui/alert';
+import {Button} from '../../../components/ui/core-button';
+import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '../../../components/ui/core-card';
+import {Skeleton} from '../../../components/ui/skeleton';
+import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '../../../components/ui/table';
 import {AlertCircle, CalendarDays, ThumbsDown, ThumbsUp} from 'lucide-react';
 
 function LoadingSkeleton() {

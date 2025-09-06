@@ -8,8 +8,8 @@ import {
   SidebarMenuButton,
   SidebarFooter,
   useSidebar,
-} from '@/components/ui/sidebar';
-import {Avatar, AvatarFallback, AvatarImage} from '@/components/ui/avatar';
+} from '../ui/sidebar';
+import {Avatar, AvatarFallback, AvatarImage} from '../ui/avatar';
 import {CalendarCheck, LayoutDashboard, CalendarDays, Users, Settings} from 'lucide-react';
 import {usePathname} from 'next/navigation';
 import Link from 'next/link';

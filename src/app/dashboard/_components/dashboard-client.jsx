@@ -1,8 +1,8 @@
 'use client';
 
 import {useState} from 'react';
-import {SidebarInset} from '@/components/ui/sidebar';
-import AppHeader from '@/components/layout/app-header';
+import {SidebarInset} from '../../../components/ui/sidebar';
+import AppHeader from '../../../components/layout/app-header';
 import TimetableForm from './timetable-form';
 import TimetableView from './timetable-view';
 
