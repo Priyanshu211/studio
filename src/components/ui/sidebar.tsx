@@ -26,12 +26,25 @@ export const useSidebar = () => React.useContext(SidebarContext)
 export function SidebarProvider({ children }: { children: React.ReactNode }) {
   const isMobile = useIsMobile()
   const [open, setOpen] = React.useState(!isMobile)
+  const [isMounted, setIsMounted] = React.useState(false)
+
+  React.useEffect(() => {
+    setIsMounted(true)
+  }, [])
 
   React.useEffect(() => {
     setOpen(!isMobile)
   }, [isMobile])
 
-  return <SidebarContext.Provider value={{ open, setOpen }}>{children}</SidebarContext.Provider>
+  if (!isMounted) {
+    return null;
+  }
+
+  return (
+    <SidebarContext.Provider value={{ open, setOpen }}>
+      {children}
+    </SidebarContext.Provider>
+  )
 }
 
 // SIDEBAR
